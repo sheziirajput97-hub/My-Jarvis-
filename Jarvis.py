@@ -3,22 +3,24 @@ import datetime
 import webbrowser
 import ast
 import operator
+import urllib.request
+import xml.etree.ElementTree as ET
 
-# ==================================
+# =====================================
 #          MY JARVIS AI
-#             VERSION 1.0
-# ==================================
+#             VERSION 2.0
+# =====================================
 
 print("=" * 40)
 print("       WELCOME TO MY JARVIS")
-print("          YOUR AI ASSISTANT")
+print("       ADVANCED AI ASSISTANT")
 print("=" * 40)
 
 name = input("\nWhat is your name? ")
 
 print(f"\nHello {name}! I am Jarvis.")
 print("Your personal assistant is ready!")
-print("Type 'help' to see my commands.\n")
+print("Type 'help' to see my commands.")
 
 
 def calculate(expression):
@@ -49,8 +51,50 @@ def calculate(expression):
 
         raise ValueError("Invalid calculation")
 
-    tree = ast.parse(expression, mode="eval")
-    return solve(tree)
+    return solve(ast.parse(expression, mode="eval"))
+
+
+def get_news():
+
+    print("\nJarvis: Connecting to world news...")
+
+    url = "https://feeds.bbci.co.uk/news/world/rss.xml"
+
+    try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        response = urllib.request.urlopen(
+            request, timeout=15
+        )
+
+        data = response.read()
+        root = ET.fromstring(data)
+
+        items = root.findall(".//item")
+
+        print("\n===== LATEST WORLD NEWS =====\n")
+
+        if not items:
+            print("Jarvis: No news available.")
+            return
+
+        for number, item in enumerate(items[:10], 1):
+
+            title = item.findtext("title", "No title")
+            link = item.findtext("link", "")
+
+            print(f"{number}. {title}")
+            print("Link:", link)
+            print("-" * 35)
+
+        print("\nJarvis: News update completed!")
+
+    except Exception as error:
+        print("\nJarvis: Internet or news connection failed.")
+        print("Details:", error)
 
 
 def jarvis():
@@ -66,61 +110,63 @@ def jarvis():
             print("Jarvis: My name is Jarvis.")
 
         elif "time" in command:
-            current_time = datetime.datetime.now()
-            print("Jarvis:", current_time.strftime("%I:%M %p"))
+            now = datetime.datetime.now()
+            print("Jarvis:", now.strftime("%I:%M %p"))
 
         elif "date" in command:
             today = datetime.date.today()
             print("Jarvis:", today.strftime("%d %B %Y"))
 
+        elif "news" in command:
+            get_news()
+
         elif "google" in command:
-            print("Jarvis: Opening Google...")
             webbrowser.open("https://www.google.com")
 
         elif "youtube" in command:
-            print("Jarvis: Opening YouTube...")
             webbrowser.open("https://www.youtube.com")
 
         elif command.startswith("search "):
-            query = command.replace("search ", "", 1)
-            print("Jarvis: Searching the internet...")
+            query = command[7:]
             webbrowser.open(
-                "https://www.google.com/search?q=" + query.replace(" ", "+")
+                "https://www.google.com/search?q="
+                + urllib.parse.quote_plus(query)
             )
 
         elif command.startswith("calculate "):
-            expression = command.replace("calculate ", "", 1)
             try:
-                answer = calculate(expression)
-                print("Jarvis: The answer is", answer)
+                answer = calculate(command[10:])
+                print("Jarvis: Answer =", answer)
             except Exception:
-                print("Jarvis: Sorry, invalid calculation.")
+                print("Jarvis: Invalid calculation.")
 
-        elif "help" in command:
+        elif command == "help":
             print("""
-JARVIS COMMANDS:
+===== JARVIS COMMANDS =====
 
-1. hello
-2. your name
-3. time
-4. date
-5. google
-6. youtube
-7. search [anything]
-8. calculate [math expression]
-9. exit
+hello       - Greet Jarvis
+your name   - Ask Jarvis name
+time        - Current time
+date        - Today's date
+news        - Latest world news
+google      - Open Google
+youtube     - Open YouTube
+search      - Search anything
+calculate   - Solve mathematics
+exit        - Close Jarvis
+
+==========================
 """)
 
         elif command in ["exit", "quit", "bye"]:
-            print("Jarvis: Goodbye! Have a nice day.")
+            print("Jarvis: Goodbye!")
             break
 
         elif command == "":
             continue
 
         else:
-            print("Jarvis: Sorry, I don't understand that command.")
+            print("Jarvis: I don't understand. Type help.")
 
 
 jarvis()
-      
